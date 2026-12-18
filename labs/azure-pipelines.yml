@@ -1,0 +1,36 @@
+# Azure DevOps: Pipelines > New Pipeline > Existing YAML > /labs/azure-pipelines.yml
+# Requires an available Microsoft-hosted or configured self-hosted agent.
+trigger:
+  - main
+
+pool:
+  vmImage: ubuntu-latest
+
+stages:
+  - stage: Build
+    displayName: Build and Test
+    jobs:
+      - job: BuildJob
+        steps:
+          - checkout: self
+
+          - script: |
+              python3 --version
+              python3 -m py_compile labs/app.py
+            displayName: Build Application
+
+          - script: |
+              cd labs
+              python3 -m unittest -v
+            displayName: Run Unit Tests
+
+          - script: |
+              mkdir -p "$(Build.ArtifactStagingDirectory)/python-app"
+              tar -czf "$(Build.ArtifactStagingDirectory)/python-app/app.tar.gz" -C labs app.py
+            displayName: Package Application
+
+          - publish: $(Build.ArtifactStagingDirectory)/python-app
+            artifact: python-app
+            displayName: Publish Artifact
+
+# For an optional read-only Azure service connection check, see Chapter 03.
